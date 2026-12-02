@@ -54,6 +54,8 @@ class LeaderboardController extends Controller
                 }
             })
             ->when($governorateId, fn ($q) => $q->where('citizens.governorate_id', $governorateId))
+            // من حظرهم المستخدم لا يظهرون له في الأبطال
+            ->when($blocked = CitizenBlockController::blockedIds($citizenId), fn ($q) => $q->whereNotIn('citizens.id', $blocked))
             ->groupBy('citizens.id', 'citizens.name', 'citizens.avatar')
             ->select(['citizens.id', 'citizens.name', 'citizens.avatar'])
             ->selectRaw("COUNT(DISTINCT CASE WHEN $approvedInPeriod THEN plants.id END) as plants_count", $periodBindings)

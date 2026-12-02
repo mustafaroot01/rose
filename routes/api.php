@@ -53,6 +53,8 @@ Route::get('plant-categories/active', fn () => \App\Models\PlantCategory::where(
 Route::get('governorates/active', fn () => Governorate::where('is_active', true)->orderBy('name')->get(['id', 'name']));
 Route::get('plants/map', function (\Illuminate\Http\Request $r) {
     $viewerId = optional($r->user('sanctum'))->id;
+    // نباتات من حظرهم المستخدم لا تظهر له
+    $blocked = \App\Http\Controllers\Api\CitizenBlockController::blockedIds($viewerId);
 
     $plants = \App\Models\Plant::query()
         ->select('id', 'name', 'type', 'description', 'planting_date', 'image_path', 'latitude', 'longitude', 'status', 'category_id', 'citizen_id', 'user_id', 'campaign_id')
@@ -60,6 +62,7 @@ Route::get('plants/map', function (\Illuminate\Http\Request $r) {
         ->withCount('likes')
         ->when($viewerId, fn ($q) => $q->with(['likes' => fn ($l) => $l->where('citizen_id', $viewerId)]))
         ->where('status', 'approved')
+        ->when($blocked, fn ($q) => $q->where(fn ($w) => $w->whereNull('citizen_id')->orWhereNotIn('citizen_id', $blocked)))
         ->when($r->filled('category_id'), fn ($q) => $q->where('category_id', $r->integer('category_id')))
         ->when($r->filled('governorate_id'), fn ($q) => $q->where('governorate_id', $r->integer('governorate_id')))
         ->when($r->filled('campaign_id'), fn ($q) => $q->where('campaign_id', $r->integer('campaign_id')))
@@ -88,6 +91,8 @@ Route::get('plants/map', function (\Illuminate\Http\Request $r) {
                 'age_label' => $p->ageLabel(),
                 'planting_date' => $p->planting_date?->toDateString(),
                 'owner' => $owner?->name ?? '',
+                // معرّف الزارع (مواطن) — لزر "حظر المستخدم"؛ null لنباتات الإدارة
+                'owner_id' => $p->citizen_id,
                 'owner_avatar' => $ownerAvatar,
                 'campaign' => $p->campaign?->title,
                 'likes_count' => (int) ($p->likes_count ?? 0),
@@ -168,6 +173,11 @@ Route::middleware('auth:sanctum')->prefix('citizen')->group(function () {
     Route::post('campaigns/{campaign}/leave', [\App\Http\Controllers\Api\CampaignController::class, 'leave']);
     Route::post('plants/{plant}/water', [CitizenPlantController::class, 'water']);
     Route::post('plants/{plant}/like', [CitizenPlantController::class, 'toggleLike'])->middleware('throttle:30,1');
+
+    // حظر المستخدمين (محتوى ينشئه المستخدمون — مطلوب من Apple)
+    Route::get('blocks', [\App\Http\Controllers\Api\CitizenBlockController::class, 'index']);
+    Route::post('blocks/{citizen}', [\App\Http\Controllers\Api\CitizenBlockController::class, 'store']);
+    Route::delete('blocks/{citizen}', [\App\Http\Controllers\Api\CitizenBlockController::class, 'destroy']);
 
     // حذف الحساب (امتثال لسياسات المتاجر)
     Route::get('account/deletion-request', [\App\Http\Controllers\Api\AccountDeletionController::class, 'status']);

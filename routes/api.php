@@ -147,7 +147,7 @@ Route::prefix('citizen/auth')->group(function () {
     Route::post('forgot-password', [CitizenAuthController::class, 'forgotPassword'])->middleware('throttle:6,1');
     Route::post('reset-password', [CitizenAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'citizen.active'])->group(function () {
         Route::post('logout', [CitizenAuthController::class, 'logout']);
         Route::get('me', [CitizenAuthController::class, 'me']);
     });
@@ -158,7 +158,7 @@ Route::prefix('citizen/auth')->group(function () {
 | إجراءات المواطن (محمية بتوكن sanctum — جدول citizens)
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth:sanctum')->prefix('citizen')->group(function () {
+Route::middleware(['auth:sanctum', 'citizen.active'])->prefix('citizen')->group(function () {
     Route::get('profile', [CitizenProfileController::class, 'show']);
     Route::post('profile', [CitizenProfileController::class, 'update']);
     Route::put('profile/password', [CitizenProfileController::class, 'updatePassword']);

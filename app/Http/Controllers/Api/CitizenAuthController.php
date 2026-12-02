@@ -128,7 +128,7 @@ class CitizenAuthController extends Controller
         }
 
         if ($citizen->status === 'blocked') {
-            return response()->json(['message' => 'حسابك محظور. تواصل مع الإدارة.'], 403);
+            return response()->json(['message' => 'حسابك محظور. تواصل مع الإدارة.', 'code' => 'account_blocked'], 403);
         }
 
         if (! $citizen->phone_verified_at) {

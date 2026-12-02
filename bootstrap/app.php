@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureIsAdmin::class,
             'admin.audit' => \App\Http\Middleware\LogAdminActivity::class,
+            'citizen.active' => \App\Http\Middleware\EnsureCitizenActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

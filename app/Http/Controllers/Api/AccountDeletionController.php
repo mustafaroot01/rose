@@ -59,8 +59,11 @@ class AccountDeletionController extends Controller
             'requested_at' => now(),
         ]);
 
+        // إنهاء كل جلسات المواطن: يُسجَّل خروجه من كل الأجهزة
+        $citizen->tokens()->delete();
+
         return response()->json([
-            'message' => 'تم استلام طلب حذف حسابك. سيُعالَج خلال مدة أقصاها 30 يومًا، ويمكنك إلغاؤه قبل ذلك.',
+            'message' => 'تم استلام طلب حذف حسابك وتسجيل خروجك. سيُعالَج خلال مدة أقصاها 30 يومًا، ويمكنك إلغاؤه بتسجيل الدخول مرة أخرى قبل ذلك.',
             'data' => ['requested_at' => $req->requested_at->toIso8601String()],
         ], 201);
     }
